@@ -18,90 +18,126 @@ class MainController extends Controller
 
         return view('contents.dashboard.omset.main', $data);
     }
+
+
     public function datatableomset()
     {
         $dari_tanggal = request()->input('dari_tanggal');
         $sampai_tanggal = request()->input('sampai_tanggal');
         $penyewa = request()->input('penyewa');
 
+        // MASTER PEMBAYARAN
         $data = Pembayaran::from('pembayaran as p')
-            ->join('penyewa', 'penyewa.id', '=', 'p.penyewa_id')
-            ->leftJoin('pembayaran_detail as d', 'd.no_invoice', '=', 'p.no_invoice')
+            ->join('penyewa as py', 'py.id', '=', 'p.penyewa_id')
             ->select(
                 'p.no_invoice',
-                'penyewa.id as penyewa_id',
+                'p.penyewa_id',
                 'p.nama_bill_to',
-
-                DB::raw("MAX(CASE
-                    WHEN d.jenissewa = 'asrama' THEN d.jumlah_pembayaran
-                    ELSE 0
-                END) as asrama"),
-
-                DB::raw("MAX(CASE
-                    WHEN d.jenissewa = 'catering' THEN d.jumlah_pembayaran
-                    ELSE 0
-                END) as catering"),
-
-                DB::raw("SUM(CASE
-                    WHEN d.jenissewa = 'asrama' THEN d.potongan_harga
-                    ELSE 0
-                END) as potongan_asrama"),
-
-                DB::raw("SUM(CASE
-                    WHEN d.jenissewa = 'catering' THEN d.potongan_harga
-                    ELSE 0
-                END) as potongan_catering"),
-
-                'p.total_potongan_harga',
-
-                DB::raw("(
-                    MAX(CASE WHEN d.jenissewa = 'asrama' THEN d.jumlah_pembayaran ELSE 0 END) +
-                    MAX(CASE WHEN d.jenissewa = 'catering' THEN d.jumlah_pembayaran ELSE 0 END)
-                ) as omset"),
-
-                DB::raw("(p.total_tagihan - p.total_potongan_harga) as net_omset")
+                'py.jenis_penyewa',
+                'py.namalengkap',
+                'py.nim'
             )
-            ->when($dari_tanggal && $sampai_tanggal, function ($query) use ($dari_tanggal, $sampai_tanggal) {
-                $query->whereDate('p.created_at', '>=', $dari_tanggal)
-                    ->whereDate('p.created_at', '<=', $sampai_tanggal);
+            ->when($dari_tanggal, function ($query) use ($dari_tanggal) {
+                $query->whereDate('p.created_at', '>=', $dari_tanggal);
+            })
+            ->when($sampai_tanggal, function ($query) use ($sampai_tanggal) {
+                $query->whereDate('p.created_at', '<=', $sampai_tanggal);
             })
             ->when($penyewa, function ($query) use ($penyewa) {
                 $query->where('p.penyewa_id', $penyewa);
             })
-            ->groupBy(
-                'p.no_invoice',
-                'penyewa.id',
-                'p.nama_bill_to',
-                'p.total_tagihan',
-                'p.total_potongan_harga'
-            )
-            ->orderBy('no_invoice', 'DESC')
+            ->orderBy('p.no_invoice', 'DESC')
             ->get();
 
+        // AMBIL SEMUA NO INVOICE
+        $no_invoice = $data->pluck('no_invoice')->filter()->unique()->values();
+
+        // DETAIL PEMBAYARAN
+        $detail = DB::table('pembayaran_detail')
+            ->whereIn('no_invoice', $no_invoice)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->groupBy('no_invoice');
+
         $output = [];
-        $no = 1;
+        $total_omset = 0;
+
         foreach ($data as $row) {
-            $penyewa = Penyewa::find($row->penyewa_id);
+
+            $detail_output = [];
+
+            $totalOmset = 0;
+            $totalPotongan = 0;
+            $totalNetOmset = 0;
+
+            $detail_invoice = $detail->get($row->no_invoice, collect());
+
+            foreach ($detail_invoice as $item) {
+
+                $jumlah_pembayaran = (float) ($item->jumlah_pembayaran ?? 0);
+                $potongan = (float) ($item->potongan_harga ?? 0);
+
+                $net_omset = $jumlah_pembayaran - $potongan;
+
+                $totalOmset += $jumlah_pembayaran;
+                $totalPotongan += $potongan;
+                $totalNetOmset += $net_omset;
+
+                $detail_output[] = [
+                    'jenis_sewa' => $item->jenissewa,
+                    'jumlah_pembayaran' => $jumlah_pembayaran,
+                    'potongan' => $potongan,
+                    'net_omset' => $net_omset,
+                ];
+            }
+
+            // TOTAL OMSET KESELURUHAN
+            $total_omset += $totalNetOmset;
+
+            // TOMBOL DETAIL
+            $invoiceJs = htmlspecialchars(
+                json_encode(
+                    (string) $row->no_invoice,
+                    JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP
+                ),
+                ENT_QUOTES,
+                'UTF-8'
+            );
+
+            $aksi = '
+            <div class="d-flex align-items-center justify-content-center gap-1">
+                <button type="button"
+                    class="btn btn-info fw-bold d-flex align-items-center justify-content-center"
+                    onclick="onDetail(' . $invoiceJs . ')"
+                    data-bs-toggle="tooltip"
+                    title="Detail Omset"
+                    style="width: 40px;">
+                    <i class="fa fa-eye"></i>
+                </button>
+            </div>
+        ';
 
             $output[] = [
-                'nomor' => $no++,
+                'aksi' => $aksi,
                 'no_invoice' => $row->no_invoice,
-                'nama' => $penyewa->namalengkap,
-                'nim' => $penyewa->nim,
+                'jenis_penyewa' => $row->jenis_penyewa,
+                'nama' => $row->namalengkap,
+                'nim' => $row->nim,
                 'nama_bill_to' => $row->nama_bill_to,
-                'asrama' => 'RP. ' . number_format($row->asrama, '0', '.', '.'),
-                'catering' => 'RP. ' . number_format($row->catering, '0', '.', '.'),
-                'omset' => 'RP. ' . number_format($row->omset, '0', '.', '.'),
-                'potongan_asrama' => 'RP. ' . number_format($row->potongan_asrama, '0', '.', '.'),
-                'potongan_catering' => 'RP. ' . number_format($row->potongan_catering, '0', '.', '.'),
-                'total_potongan_harga' => 'RP. ' . number_format($row->total_potongan_harga, '0', '.', '.'),
-                'net_omset' => 'RP. ' . number_format($row->net_omset, '0', '.', '.'),
+
+                // TOTAL DARI DETAIL
+                'omset' => $totalOmset,
+                'potongan' => $totalPotongan,
+                'net_omset' => $totalNetOmset,
+
+                // DATA DETAIL
+                'details' => $detail_output,
             ];
         }
 
         return response()->json([
             'data' => $output,
-            'total_omset' => $data->sum('net_omset')
+            'total_omset' => $total_omset,
         ]);
     }
 }

@@ -52,8 +52,7 @@
             <li class="breadcrumb-item"><a href="javascript:history.back()">Kembali</a></li>
             <li class="breadcrumb-item active">{{ $judul }}</li>
         </ol>
-
-        @if ($tagihan->status_pembayaran == 'pending')
+        @if ($tagihan->status_pembayaran == 'pending' && $tagihan->status_asrama == 1)
             @php
                 $piutang = $tagihan->total_tagihan - $tagihan->total_potongan_harga - $tagihan->total_bayar;
             @endphp
@@ -156,13 +155,16 @@
                                     <td>PIUTANG</td>
                                     <td width="20" class="text-right">:</td>
                                     <td>
+
                                         @php
                                             $hutang =
                                                 $tagihan->total_tagihan -
                                                 $tagihan->total_potongan_harga -
                                                 $tagihan->total_bayar;
                                         @endphp
-                                        RP. {{ number_format($hutang, 0, '.', '.') }}
+                                        @if ($tagihan->status_asrama != 2)
+                                            RP. {{ number_format($hutang, 0, '.', '.') }}
+                                        @endif
                                     </td>
                                 </tr>
                                 <tr>
@@ -241,7 +243,7 @@
                                     @forelse (\App\Models\Depositpembayaran::where('no_invoice', $tagihan->no_invoice)->where('jenis_pembayaran', 'Penggunaan')->orderBy('created_at', 'DESC')->get() as $row)
                                         <tr>
                                             <td>
-                                                @if ($tagihan->status_pembayaran == 'pending' && $row->status == 1)
+                                                @if ($tagihan->status_pembayaran == 'pending' && $tagihan->status_asrama == 1 && $row->status == 1)
                                                     <div class="d-flex align-items-center justify-content-center gap-1">
                                                         <button type="button"
                                                             class="btn btn-primary d-flex align-items-center justify-content-center"
@@ -313,23 +315,23 @@
                                         $no = 1;
                                     @endphp
                                     @forelse (\App\Models\Transaksi::where('no_invoice', $tagihan->no_invoice)
-                                                                                                                                                                                                                                                                                                                                     ->orderByRaw("
-                                                                                                                                                                                                                                                                                                                                            COALESCE(
-                                                                                                                                                                                                                                                                                                                                                (SELECT parent.no_transaksi
-                                                                                                                                                                                                                                                                                                                                                    FROM transaksi AS parent
-                                                                                                                                                                                                                                                                                                                                                    WHERE parent.id = transaksi.parent_id)
+                                                                                                                                                                                                                                                                                                                                                                         ->orderByRaw("
+                                                                                                                                                                                                                                                                                                                                                                                COALESCE(
+                                                                                                                                                                                                                                                                                                                                                                                    (SELECT parent.no_transaksi
+                                                                                                                                                                                                                                                                                                                                                                                        FROM transaksi AS parent
+                                                                                                                                                                                                                                                                                                                                                                                        WHERE parent.id = transaksi.parent_id)
     ,
-                                                                                                                                                                                                                                                                                                                                                transaksi.no_transaksi
-                                                                                                                                                                                                                                                                                                                                            ) DESC
-                                                                                                                                                                                                                                                                                                                                        ")
-                                                                                                                                                                                                                                                                                                                                        ->orderByRaw("
-                                                                                                                                                                                                                                                                                                                                            CASE
-                                                                                                                                                                                                                                                                                                                                                WHEN transaksi.parent_id IS NULL THEN 0
-                                                                                                                                                                                                                                                                                                                                                ELSE 1
-                                                                                                                                                                                                                                                                                                                                            END ASC
-                                                                                                                                                                                                                                                                                                                                        ")
-                                                                                                                                                                                                                                                                                                                                        ->orderBy('created_at', 'DESC')
-                                                                                                                                                                                                                                                                                                                                        ->get() as $row)
+                                                                                                                                                                                                                                                                                                                                                                                    transaksi.no_transaksi
+                                                                                                                                                                                                                                                                                                                                                                                ) DESC
+                                                                                                                                                                                                                                                                                                                                                                            ")
+                                                                                                                                                                                                                                                                                                                                                                            ->orderByRaw("
+                                                                                                                                                                                                                                                                                                                                                                                CASE
+                                                                                                                                                                                                                                                                                                                                                                                    WHEN transaksi.parent_id IS NULL THEN 0
+                                                                                                                                                                                                                                                                                                                                                                                    ELSE 1
+                                                                                                                                                                                                                                                                                                                                                                                END ASC
+                                                                                                                                                                                                                                                                                                                                                                            ")
+                                                                                                                                                                                                                                                                                                                                                                            ->orderBy('created_at', 'DESC')
+                                                                                                                                                                                                                                                                                                                                                                            ->get() as $row)
                                         @php
                                             $refund = \App\Models\Transaksi::where('parent_id', $row->id)->sum(
                                                 'jumlah_uang',
@@ -340,7 +342,11 @@
                                         <tr>
                                             <td>
                                                 <div class="d-flex align-items-center justify-content-center gap-1">
-                                                    @if ($tagihan->status_pembayaran == 'pending' && $row->jenis_transaksi == 'Asrama' && $sisa_uang_transaksi > 0)
+                                                    @if (
+                                                        $tagihan->status_pembayaran == 'pending' &&
+                                                            $row->jenis_transaksi == 'Asrama' &&
+                                                            $sisa_uang_transaksi > 0 &&
+                                                            $tagihan->status_asrama == 1)
                                                         <button type="button"
                                                             class="btn btn-primary d-flex align-items-center justify-content-center"
                                                             data-bs-toggle="tooltip" title="Refund Pembayaran"
@@ -436,7 +442,7 @@
                                 @forelse ($tagihandetail as $row)
                                     <tr>
                                         <td>
-                                            @if ($tagihan->status_pembayaran == 'pending' && $row->status == 1)
+                                            @if ($tagihan->status_pembayaran == 'pending' && $tagihan->status_asrama == 1 && $row->status == 1)
                                                 @if ($row->jumlah_pembayaran > $row->potongan_harga)
                                                     <div class="d-flex align-items-center justify-content-center gap-1">
                                                         {{-- <button type="button"

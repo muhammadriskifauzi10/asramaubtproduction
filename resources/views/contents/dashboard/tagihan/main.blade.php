@@ -143,7 +143,7 @@
     </div>
 
     <!-- Modal Cetak Kwitansi -->
-    <div class="modal fade" id="modalCetakKwitansi" tabindex="-1" aria-hidden="true">
+    {{-- <div class="modal fade" id="modalCetakKwitansi" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
@@ -156,7 +156,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </div> --}}
 @endsection
 
 @push('myscripts')
@@ -344,7 +344,6 @@
                         <label class="form-check-label" for="metode_pembayaran_${bank.id}">
                             ${bank.name} - ${bank.account_number}
                             <br>
-                            <small class="text-muted">${bank.account_name}</small>
                         </label>
                     </div>
                 `;
@@ -591,20 +590,9 @@
                             text: response.message,
                             timer: 5000,
                             showConfirmButton: false
-                        });
+                        }).then(() => {
+                            $("#universalModal").modal("hide");
 
-                        $("#universalModal").modal("hide");
-
-                        var pdfUrl = `{{ url('transaksi/kwitansi/') }}/${response.no_transaksi}`;
-
-                        // set iframe src ke PDF kwitansi
-                        $("#iframeCetakKwitansi").attr("src", pdfUrl);
-
-                        // tampilkan modal popup
-                        $("#modalCetakKwitansi").modal("show");
-
-                        // ✅ reload setelah modal ditutup
-                        $("#modalCetakKwitansi").on("hidden.bs.modal", function() {
                             table.ajax.reload()
                         });
                     } else {

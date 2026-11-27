@@ -8,7 +8,6 @@ use App\Http\Controllers\Dashboard\Kamar\MainController as KamarMainController;
 use App\Http\Controllers\Dashboard\Lantai\MainController as LantaiMainController;
 use App\Http\Controllers\Dashboard\Omset\MainController as OmsetMainController;
 use App\Http\Controllers\Dashboard\Pengguna\MainController as PenggunaMainController;
-use App\Http\Controllers\Dashboard\Pengguna\Tagihan\MainController as PenggunaTagihanMainController;
 use App\Http\Controllers\Dashboard\Penyewa\MainController as PenyewaMainController;
 use App\Http\Controllers\Dashboard\Tarifpendaftaran\MainController as TarifpendaftaranMainController;
 use App\Http\Controllers\Dashboard\Perpanjang\MainController as PerpanjangMainController;
@@ -20,8 +19,40 @@ use App\Http\Controllers\Dashboard\Tagihan\MainController as TagihanMainControll
 use App\Http\Controllers\Dashboard\Tipeasrama\MainController as TipeasramaMainController;
 use App\Http\Controllers\Dashboard\Tipecatering\MainController as TipecateringMainController;
 use App\Http\Controllers\Dashboard\Booking\Pengajuankamar\MainController as PengajuankamarMainController;
+
+// mahasiswa
+use App\Http\Controllers\Dashboardmahasiswa\MainController as DashboardmahasiswaMainController;
 use App\Models\Tipeasrama;
+use App\Models\Kabupaten;
 use Illuminate\Support\Facades\Route;
+
+// ajax request
+Route::post('/pilihkabupaten', function () {
+    $prov_id = htmlspecialchars(request()->input('prov_id'));
+    $kab_id = htmlspecialchars(request()->input('kab_id'));
+
+    if ($kab_id) {
+        $kab_id = (int) $kab_id;
+    } else {
+        $kab_id = 0;
+    }
+
+    $kabupaten = Kabupaten::where('province_id', $prov_id)->get();
+
+    $output = [];
+    foreach ($kabupaten as $row) {
+        $selected = ($kab_id == $row->id) ? 'selected' : '';
+        $output[] = '<option value="' . $row->id . '" ' . $selected . '>' . $row->name . '</option>';
+    }
+
+    return response()->json(
+        [
+            'status' => 200,
+            'message' => 'success',
+            'dataHTML' => implode(" ", $output)
+        ]
+    );
+})->name('pilihkabupaten');
 
 Route::get('/getlantai', function () {
     if (request()->ajax()) {
@@ -101,6 +132,8 @@ Route::middleware(['sso'])->group(function () {
     Route::get('/pengajuankamar', [PengajuankamarMainController::class, 'index'])->name('booking.pengajuankamar');
     Route::post('/pengajuankamar/datatablepengajuankamar', [PengajuankamarMainController::class, 'datatablepengajuankamar'])->name('pengajuankamar.datatablepengajuankamar');
     Route::get('/pengajuankamar/detail/{no_pengajuan}', [PengajuankamarMainController::class, 'detail'])->name('pengajuankamar.detail');
+    Route::post('/pengajuankamar/onreject', [PengajuankamarMainController::class, 'onreject'])->name('booking.onreject');
+    Route::post('/pengajuankamar/onapprove', [PengajuankamarMainController::class, 'onapprove'])->name('booking.onapprove');
 
     // transaksi
     Route::get('/transaksi', [TransaksiMainController::class, 'index'])->name('transaksi');
@@ -112,6 +145,7 @@ Route::middleware(['sso'])->group(function () {
     // omset
     Route::get('/omset', [OmsetMainController::class, 'index'])->name('omset');
     Route::post('/omset/datatableomset', [OmsetMainController::class, 'datatableomset'])->name('omset.datatableomset');
+    Route::post('/omset/detailomset', [OmsetMainController::class, 'detailomset'])->name('omset.detailomset');
 
     // piutang
     Route::get('/piutang', [PiutangMainController::class, 'index'])->name('piutang');
@@ -191,7 +225,9 @@ Route::middleware(['sso'])->group(function () {
     Route::post('/pengguna/editrole', [PenggunaMainController::class, 'editrole'])->name('pengguna.editrole');
     Route::post('/pengguna/status', [PenggunaMainController::class, 'status'])->name('pengguna.status');
 
-    // tagihan request
-    Route::get('/pengguna/tagihan/tambah', [PenggunaTagihanMainController::class, 'index'])->name('pengguna.tagihan.tambah');
-    Route::post('/pengguna/tagihan/tambah', [PenggunaTagihanMainController::class, 'create'])->name('pengguna.tagihan.posttagihan');
+    Route::post('/pengguna/register', [DashboardmahasiswaMainController::class, 'register'])->name('pengguna.register');
+    Route::post('/pengguna/pembayaran', [DashboardmahasiswaMainController::class, 'pembayaran'])->name('pengguna.pembayaran');
+    Route::post('/pengguna/kontrakasrama', [DashboardmahasiswaMainController::class, 'kontrakasrama'])->name('pengguna.kontrakasrama');
+    Route::post('/pengguna/kirimotp', [DashboardmahasiswaMainController::class, 'kirimotp'])->name('pengguna.kirimotp');
+    Route::post('/pengguna/verifikasiotp', [DashboardmahasiswaMainController::class, 'verifikasiotp'])->name('pengguna.verifikasiotp');
 });

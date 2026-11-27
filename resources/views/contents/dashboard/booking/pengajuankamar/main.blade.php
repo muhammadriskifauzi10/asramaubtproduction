@@ -41,8 +41,8 @@
                             <option value="">Filter Status Pengajuan</option>
                             <option value="Menunggu Pembayaran">Menunggu Pembayaran</option>
                             <option value="Menunggu Verifikasi Pembayaran">Menunggu Verifikasi Pembayaran</option>
-                            <option value="Permintaan Kamar Ditolak">Permintaan Kamar Ditolak</option>
-                            <option value="Permintaan Kamar Disetujui">Permintaan Kamar Disetujui</option>
+                            <option value="Pengajuan Kamar Ditolak">Pengajuan kamar ditolak</option>
+                            <option value="Pengajuan Kamar Disetujui">Pengajuan Kamar Disetujui</option>
                             <option value="Kontrak Asrama Disetujui">Kontrak Asrama Disetujui</option>
                         </select>
                     </div>

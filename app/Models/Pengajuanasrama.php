@@ -15,12 +15,19 @@ class Pengajuanasrama extends Model
 
     protected $fillable = [
         'no_pengajuan',
+        'pembayaran_id',
+        'angkatan',
         'pendaftaran_dari',
+        'tanggal_lahir',
         'nim',
         'nomor_pendaftaran',
         'nama',
+        'email',
         'no_ktp',
         'alamat',
+        'provinsi',
+        'kabupaten',
+        'kode_pos',
         'jenis_kelamin',
         'agama',
         'prodi',
@@ -43,6 +50,7 @@ class Pengajuanasrama extends Model
         'biaya_sewa_per_bulan',
         'total_sewa',
         'total_tarif',
+        'kode_unik',
         'total_pembayaran',
         'bank_id',
         'nama_bank',
@@ -55,7 +63,29 @@ class Pengajuanasrama extends Model
         'status_pengajuan',
     ];
 
-    // Relasi ke detail tarif
+    public function prov()
+    {
+        return $this->belongsTo(
+            Provinsi::class,
+            'provinsi',
+            'id'
+        );
+    }
+
+    public function kab()
+    {
+        return $this->belongsTo(
+            Kabupaten::class,
+            'kabupaten',
+            'id'
+        );
+    }
+
+    public function pembayaran()
+    {
+        return $this->hasOne(Pembayaran::class, 'id', 'pembayaran_id');
+    }
+
     public function tarif()
     {
         return $this->hasMany(

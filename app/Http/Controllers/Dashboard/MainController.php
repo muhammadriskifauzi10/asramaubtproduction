@@ -3,86 +3,121 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Models\Mahasiswa;
 use App\Models\Pembayaran;
+use App\Models\Pengajuanasrama;
 use App\Models\Penyewa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class MainController extends Controller
 {
     public function index()
     {
         if (auth()->user()->role_id == 8) {
-            $penyewa = Penyewa::where('nim', auth()->user()->identifier)->first();
+            $apiUsers = Mahasiswa::getAllMahasiswa()->keyBy('identifier');
+            $mahasiswa = $apiUsers[auth()->user()->identifier] ?? null;
 
-            if ($penyewa) {
-                $tagihan = Pembayaran::from('pembayaran as p')
-                    ->join('penyewa', 'penyewa.id', '=', 'p.penyewa_id')
-                    ->leftJoin('pembayaran_detail as d', 'd.no_invoice', '=', 'p.no_invoice')
-                    ->select(
-                        'p.no_invoice',
-                        'penyewa.id as penyewa_id',
-                        'p.nama_bill_to',
+            $penyewa = null;
+            if ($mahasiswa) {
+                // api mata prodi
+                $response = Http::get(env('SIDARA_URL') . '/api/units');
+                if (!$response->successful()) {
+                    return response()->json([
+                        'status' => 400,
+                        'message' => 'Gagal mengambil data mata kuliah!',
+                        'icon' => 'warning'
+                    ]);
+                }
 
-                        DB::raw("MAX(CASE
-                        WHEN d.jenissewa = 'asrama' THEN d.jumlah_pembayaran
-                        ELSE 0
-                    END) as asrama"),
+                // data matakuliah
+                $dataprodi = $response->json();
+                $data = $dataprodi['data'] ?? [];
+                $data_prodi = collect($data)->firstWhere('id', $mahasiswa['unit_id']);
 
-                        DB::raw("MAX(CASE
-                        WHEN d.jenissewa = 'catering' THEN d.jumlah_pembayaran
-                        ELSE 0
-                    END) as catering"),
-
-                        DB::raw("SUM(CASE
-                        WHEN d.jenissewa = 'asrama' THEN d.potongan_harga
-                        ELSE 0
-                    END) as potongan_asrama"),
-
-                        DB::raw("SUM(CASE
-                        WHEN d.jenissewa = 'catering' THEN d.potongan_harga
-                        ELSE 0
-                    END) as potongan_catering"),
-
-                        'p.kamar_id',
-                        'p.durasi',
-                        'p.total_potongan_harga',
-                        'p.total_bayar',
-
-                        DB::raw("(
-                        MAX(CASE WHEN d.jenissewa = 'asrama' THEN d.jumlah_pembayaran ELSE 0 END) +
-                        MAX(CASE WHEN d.jenissewa = 'catering' THEN d.jumlah_pembayaran ELSE 0 END)
-                    ) as tagihan"),
-
-                        DB::raw("(p.total_tagihan - p.total_potongan_harga) as total_tagihan")
-                    )
-                    ->groupBy(
-                        'p.no_invoice',
-                        'penyewa.id',
-                        'p.nama_bill_to',
-                        'p.total_tagihan',
-                        'p.kamar_id',
-                        'p.durasi',
-                        'p.total_potongan_harga',
-                        'p.total_bayar',
-                    )
-                    ->where('status_pembayaran', 'pending')
-                    ->where('penyewa_id', $penyewa->id)
-                    ->orderBy('no_invoice', 'DESC')
-                    ->get();
+                $penyewa = [
+                    'id' => $mahasiswa['id'],
+                    'jenis_penyewa' => 'mahasiswa',
+                    'angkatan' => $mahasiswa['profile']['angkatan'] ?? null,
+                    'namalengkap' => $mahasiswa['name'] ?? null,
+                    'tanggal_lahir' => $mahasiswa['profile']['birth_date'] ?? null,
+                    'provinsi' => $mahasiswa['profile']['province'] ?? null,
+                    'kota' => $mahasiswa['profile']['city'] ?? null,
+                    'kode_pos' => $mahasiswa['profile']['postal_code'] ?? null,
+                    'email' => $mahasiswa['email'] ?? null,
+                    'noktp' => $mahasiswa['nik'] ?? null,
+                    'nohp' => $mahasiswa['phone'] ?? null,
+                    'nim' => $mahasiswa['identifier'] ?? null,
+                    'kip' => !empty($mahasiswa['profile']['no_kip']) ? 'kip' : 'nonkip',
+                    'email' => $mahasiswa['email'] ?? null,
+                    'jenis_kelamin' => $mahasiswa['profile']['gender'] ?? null,
+                    'alamat' => $mahasiswa['profile']['street'] ?? null,
+                    'nama_bill_to' => null,
+                    'agama' => $mahasiswa['profile']['religion'] ?? null,
+                    'prodi' => $data_prodi['name'] ?? '', // Sesuaikan jika data prodi tersedia
+                    'status_asrama' => 0,
+                    'status_catering' => 0,
+                    'status' => $mahasiswa['status'] ?? null,
+                    'operator_id' => null, // Sesuaikan jika tersedia di API
+                    'created_at' => $mahasiswa['created_at'] ?? null,
+                    'updated_at' => $mahasiswa['updated_at'] ?? null,
+                ];
             } else {
-                $tagihan = collect();
+                dd("Gagal terhubung ke API SIDARA!");
             }
 
-            $data = [
-                'judul' => 'Dasbor',
-                'penyewa' => $penyewa,
-                'tagihan' => $tagihan,
-            ];
+            $pengajuan = Pengajuanasrama::where('nim', auth()->user()->identifier)->latest()->first();
 
+            if ($pengajuan) {
+                if ($pengajuan->status_pengajuan == "Menunggu Pembayaran") {
+                    $data = [
+                        'judul' => 'Menunggu Pembayaran',
+                        'pengajuan' => $pengajuan,
+                        'penyewa' => $penyewa
+                    ];
 
-            return view('contents.dashboard_mahasiswa.main', $data);
+                    return view('contents.dashboard_mahasiswa.pembayaran', $data);
+                } else if ($pengajuan->status_pengajuan == "Menunggu Verifikasi Pembayaran") {
+                    $data = [
+                        'judul' => 'Menunggu Verifikasi Pembayaran',
+                        'pengajuan' => $pengajuan,
+                        'penyewa' => $penyewa
+                    ];
+
+                    return view('contents.dashboard_mahasiswa.verifikasipembayaran', $data);
+                } else if ($pengajuan->status_pengajuan == "Pengajuan Kamar Disetujui") {
+                    $data = [
+                        'judul' => 'Kontrak Asrama',
+                        'pengajuan' => $pengajuan,
+                        'penyewa' => $penyewa
+                    ];
+
+                    return view('contents.dashboard_mahasiswa.kontrakasrama', $data);
+                } else if ($pengajuan->status_pengajuan == "Kontrak Asrama Disetujui") {
+                    $data = [
+                        'judul' => 'E-Ticket',
+                        'pengajuan' => $pengajuan,
+                        'penyewa' => $penyewa
+                    ];
+
+                    return view('contents.dashboard_mahasiswa.etiket', $data);
+                } else {
+                    $data = [
+                        'judul' => 'Registrasi',
+                        'penyewa' => $penyewa
+                    ];
+
+                    return view('contents.dashboard_mahasiswa.registrasi', $data);
+                }
+            } else {
+                $data = [
+                    'judul' => 'Registrasi',
+                    'penyewa' => $penyewa
+                ];
+
+                return view('contents.dashboard_mahasiswa.registrasi', $data);
+            }
         } else {
             $data = [
                 'judul' => 'Dasbor',

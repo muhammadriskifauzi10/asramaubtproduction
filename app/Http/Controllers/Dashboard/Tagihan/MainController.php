@@ -92,6 +92,12 @@ class MainController extends Controller
                 ';
             }
 
+            if ($row->status_asrama == 2) {
+                $piutang = '';
+                $btnbayar = '';
+            } else {
+                $piutang = 'RP. ' . number_format($hutang, '0', '.', '.');
+            }
 
             $aksi = '
             <div class="d-flex align-items-center justify-content-center gap-1">
@@ -104,7 +110,7 @@ class MainController extends Controller
             ';
 
             $jatuhTempo = Carbon::parse($row->created_at)->addDays(5);
-            if ($row->status_pembayaran == 'pending') {
+            if ($row->status_asrama == 1 && $row->status_pembayaran == 'pending') {
                 if (now()->greaterThan($jatuhTempo)) {
                     $jatuh_tempo = 'Terlambat ' . now()->diffInDays($jatuhTempo) . ' hari';
                 } else {
@@ -121,8 +127,8 @@ class MainController extends Controller
                 'jatuh_tempo' => $jatuh_tempo,
                 'no_invoice' => $row->no_invoice,
                 'status_pembayaran' => $status_pembayaran,
-                'tanggal_masuk' => Carbon::parse($row->tanggal_masuk)->format('d/m/Y'),
-                'tanggal_keluar' => Carbon::parse($row->tanggal_keluar)->format('d/m/Y'),
+                'tanggal_masuk' => $row->tanggal_masuk ? Carbon::parse($row->tanggal_masuk)->format('d/m/Y') : '',
+                'tanggal_keluar' => $row->tanggal_keluar ? Carbon::parse($row->tanggal_keluar)->format('d/m/Y') : '',
                 'durasi' => $row->durasi . ' Bulan',
                 'nama' => $row->penyewa->namalengkap,
                 'nim' => $row->penyewa->nim,
@@ -131,7 +137,7 @@ class MainController extends Controller
                 'total_tagihan' => 'RP. ' . number_format($row->total_tagihan, '0', '.', '.'),
                 'total_potongan_harga' => 'RP. ' . number_format($row->total_potongan_harga, '0', '.', '.'),
                 'net_tagihan' => 'RP. ' . number_format($net_tagihan, '0', '.', '.'),
-                'hutang' => 'RP. ' . number_format($hutang, '0', '.', '.'),
+                'hutang' => $piutang,
                 'total_bayar' => 'RP. ' . number_format($row->total_bayar, '0', '.', '.'),
                 'operator' => $row->user->name,
                 'status_row' => $row->status_pembayaran,

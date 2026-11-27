@@ -11,9 +11,7 @@ use App\Models\Provinsi;
 use App\Models\Kamar;
 use App\Models\Pembayaran;
 use Illuminate\Support\Facades\Http;
-use Carbon\Carbon;
 use Exception;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class MainController extends Controller
@@ -136,7 +134,7 @@ class MainController extends Controller
                             'email' => $user['email'],
                             'jenis_kelamin' => $user['profile']['gender'] ?? null,
                             'alamat' => $address,
-                            'nama_bill_to' => $api->nama,
+                            'nama_bill_to' => $row['bill_to_type']['name'],
                             'operator_id' => auth()->id(),
                         ]
                     );

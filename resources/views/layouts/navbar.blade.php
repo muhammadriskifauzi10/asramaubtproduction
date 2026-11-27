@@ -15,11 +15,6 @@
 
         <div class="navbar-child-2">
             @if (auth()->user()->role_id == 8 || auth()->user()->role_id == 0)
-                <a href="{{ route('pengguna.tagihan.tambah') }}" class="btn btn-sm btn-dark fw-bold text-light me-2"
-                    data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Buat Permintaan Kamar">
-                    <i class="fa-solid fa-plus me-1"></i>
-                    Permintaan Kamar
-                </a>
                 <div class="btn-group me-2">
                     <button type="button" class="dropdown-toggle fw-bold text-dark" data-bs-toggle="dropdown"
                         aria-expanded="false" style="background-color: transparent;">

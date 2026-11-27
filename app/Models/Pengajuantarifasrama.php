@@ -18,6 +18,8 @@ class Pengajuantarifasrama extends Model
         'tarif_id',
         'nama_tarif',
         'nominal',
+        'qty',
+        'total_nominal',
     ];
 
     // Relasi ke pengajuan asrama

@@ -177,7 +177,7 @@
                     </h2>
 
                     <p class="text-xs md:text-sm text-blue-100 text-center mb-5 md:mb-6">
-                        Silakan login menggunakan akun SSO UBT
+                        Silakan login menggunakan akun SSO Mahasiswa (NIM)
                     </p>
 
                     @if (session('error'))
@@ -192,7 +192,17 @@
                             hover:scale-105 transition duration-300
                             rounded-xl px-5 py-2.5 md:px-6 md:py-3
                             text-base md:text-lg font-semibold shadow-lg">
-                            Login SSO UBT
+                            Login SSO Mahasiswa (NIM)
+                        </a>
+                        <br>
+                        <p class="text-center">ATAU</p>
+                        <br>
+                        <a href=""
+                            class="block text-center bg-gradient-to-r from-blue-600 to-blue-700
+                            hover:scale-105 transition duration-300
+                            rounded-xl px-5 py-2.5 md:px-6 md:py-3
+                            text-base md:text-lg font-semibold shadow-lg">
+                            Pendaftaran Asrama (Jalur PMB)
                         </a>
                     @endif
 
