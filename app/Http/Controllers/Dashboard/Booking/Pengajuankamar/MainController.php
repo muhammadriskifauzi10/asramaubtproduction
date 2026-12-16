@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard\Booking\Pengajuankamar;
 
 use App\Http\Controllers\Controller;
+use App\Models\Harga;
 use App\Models\Kamar;
 use App\Models\Pembayaran;
 use App\Models\Pembayarandetail;
@@ -97,6 +98,14 @@ class MainController extends Controller
         ];
 
         return view('contents.dashboard.booking.pengajuankamar.detail', $data);
+    }
+    public function scan()
+    {
+        $data = [
+            'judul' => 'Scan Pengajuan Kamar',
+        ];
+
+        return view('contents.dashboard.booking.pengajuankamar.scan', $data);
     }
     public function onreject()
     {
@@ -396,6 +405,94 @@ class MainController extends Controller
                     'message'  => 'Pengajuan kamar berhasil di validasi!',
                     'icon' => 'success'
                 ]);
+            } catch (Exception $e) {
+                DB::rollBack();
+                return response()->json([
+                    'status' => 500,
+                    'message' => $e->getMessage(),
+                    'icon' => 'error'
+                ]);
+            }
+        }
+    }
+    public function cekqr()
+    {
+        if (request()->ajax()) {
+            $qr = request()->input('qr_code');
+
+            $pengajuanasrama = Pengajuanasrama::where('no_pengajuan', $qr)->where('status_pengajuan', 'Kontrak Asrama Disetujui')->first();
+
+            if ($pengajuanasrama) {
+                $status = 200;
+            } else {
+                $status = 400;
+            }
+
+            return response()->json([
+                'status'  => $status,
+                'qr' => $qr
+            ]);
+        }
+    }
+    public function scanpost()
+    {
+        if (request()->ajax()) {
+            $qr_code = request()->input('qr_code');
+            $pengajuanasrama = Pengajuanasrama::where('no_pengajuan', $qr_code)->where('status_pengajuan', 'Kontrak Asrama Disetujui')->first();
+
+            if (!$pengajuanasrama) {
+                return response()->json([
+                    'status'  => 400,
+                    'message'  => 'QR Code tidak ditemukan!',
+                    'icon' => 'warning'
+                ]);
+            }
+
+            $pembayaran = Pembayaran::where('id', $pengajuanasrama->pembayaran_id)->first();
+            $pembayarandetail = Pembayarandetail::where('no_invoice', $pembayaran->no_invoice)->where('jenissewa', 'asrama')->first();
+            $totalTagihanLainnya = Pembayarandetail::where('no_invoice', $pembayaran->no_invoice)->where('jenissewa', '<>', 'asrama')->sum('total_nominal');
+
+            $tanggal_masuk = request()->input('tanggal_masuk');
+            $jumlah_bulan = (int) request()->input('jumlah_bulan');
+
+            $data_harga_asrama = $pembayarandetail->harga;
+
+            // tanggal masuk
+            $tgl_masuk = Carbon::createFromFormat('d/m/Y', $tanggal_masuk);
+            $tgl_keluar = $tgl_masuk->copy()->addMonthsNoOverflow($jumlah_bulan);
+
+            // asrama
+            $harga_per_bulan_asrama = $data_harga_asrama;
+            $total_tagihan_asrama = $harga_per_bulan_asrama * $jumlah_bulan;
+
+            $total_tagihan = $total_tagihan_asrama + $totalTagihanLainnya;
+            try {
+                DB::beginTransaction();
+
+                $pembayaran->update([
+                    'tanggal_masuk' => $tgl_masuk,
+                    'tanggal_keluar' => $tgl_keluar,
+                    'durasi' => $jumlah_bulan,
+                    'total_tagihan' => $total_tagihan,
+                    'status_asrama' => 1
+                ]);
+
+                if ($pembayaran) {
+                    Penyewa::where('id', $pembayaran->penyewa_id)->update([
+                        'status_asrama' => 1
+                    ]);
+
+                    $pengajuanasrama->update([
+                        'status_pengajuan' => 'Sudah Cekin'
+                    ]);
+
+                    DB::commit();
+                    return response()->json([
+                        'status'  => 200,
+                        'message'  => 'Pengajuan kamar berhasil Cek-In!',
+                        'icon' => 'success'
+                    ]);
+                }
             } catch (Exception $e) {
                 DB::rollBack();
                 return response()->json([

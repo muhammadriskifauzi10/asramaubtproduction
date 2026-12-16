@@ -134,7 +134,10 @@ Route::middleware(['sso'])->group(function () {
     Route::get('/pengajuankamar/detail/{no_pengajuan}', [PengajuankamarMainController::class, 'detail'])->name('pengajuankamar.detail');
     Route::post('/pengajuankamar/onreject', [PengajuankamarMainController::class, 'onreject'])->name('booking.onreject');
     Route::post('/pengajuankamar/onapprove', [PengajuankamarMainController::class, 'onapprove'])->name('booking.onapprove');
-
+    Route::get('/pengajuankamar/scan', [PengajuankamarMainController::class, 'scan'])->name('pengajuankamar.scan');
+    Route::post('/pengajuankamar/scan/cekqr', [PengajuankamarMainController::class, 'cekqr'])->name('pengajuankamar.scan.cekqr');
+    Route::post('/pengajuankamar/scan/post', [PengajuankamarMainController::class, 'scanpost'])->name('pengajuankamar.scan.post');
+    
     // transaksi
     Route::get('/transaksi', [TransaksiMainController::class, 'index'])->name('transaksi');
     Route::post('/transaksi/detail', [TransaksiMainController::class, 'detail'])->name('transaksi.detail');

@@ -285,9 +285,8 @@
 
                                         <div class="row">
                                             {{-- desaon disini --}}
-
                                             <div class="col-xl-6">
-                                                <div class="p-4 border rounded-3 bg-white shadow-sm">
+                                                <div id="kartu-checkin" class="p-4 border rounded-3 bg-white shadow-sm">
 
                                                     <div class="d-flex justify-content-between align-items-center mb-3">
                                                         <div>
@@ -349,6 +348,13 @@
                                                         </small>
                                                     </div>
                                                 </div>
+
+                                                {{-- Tombol Download --}}
+                                                <div class="text-end mt-3">
+                                                    <button type="button" class="btn btn-success" id="download-kartu">
+                                                        <i class="fas fa-download me-1"></i> Download PNG
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -364,7 +370,46 @@
 
 
 @push('myscripts')
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
     <script>
-        $(document).ready(function() {});
+        $(document).ready(function() {
+            $('#download-kartu').on('click', function() {
+
+                const kartu = document.getElementById('kartu-checkin');
+                const tombol = $(this);
+
+                tombol.prop('disabled', true).html(
+                    '<span class="spinner-border spinner-border-sm me-1"></span> Memproses...'
+                );
+
+                html2canvas(kartu, {
+                    scale: 3,
+                    backgroundColor: '#ffffff',
+                    useCORS: true
+                }).then(function(canvas) {
+
+                    const link = document.createElement('a');
+
+                    link.download = 'kartu-checkin.png';
+                    link.href = canvas.toDataURL('image/png');
+
+                    link.click();
+
+                }).catch(function(error) {
+
+                    console.error(error);
+                    alert('Gagal mengunduh kartu.');
+
+                }).finally(function() {
+
+                    tombol.prop('disabled', false).html(
+                        '<i class="fas fa-download me-1"></i> Download PNG'
+                    );
+
+                });
+
+            });
+        });
     </script>
 @endpush

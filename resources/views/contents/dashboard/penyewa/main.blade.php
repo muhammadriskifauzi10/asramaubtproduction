@@ -33,7 +33,7 @@
             </div>
         </div>
 
-        {{-- <div class="mb-2 d-flex align-content-center justify-content-end gap-2">
+        <div class="mb-2 d-flex align-content-center justify-content-end gap-2">
             <a href="javascript:void(0)" class="btn btn-info" onclick="onRefresh()">
                 <i class="fa-solid fa-arrows-rotate me-1"></i>
                 Refresh
@@ -42,7 +42,7 @@
                 <i class="fa-solid fa-arrows-rotate me-1"></i>
                 Sinkronisasikan Data
             </button>
-        </div> --}}
+        </div>
 
         <div class="card mb-4 border-0" style="background-color: rgb(227 255 230)">
             <div class="card-body">

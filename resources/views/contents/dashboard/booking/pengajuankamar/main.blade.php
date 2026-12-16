@@ -55,6 +55,10 @@
                 <i class="fa-solid fa-arrows-rotate me-1"></i>
                 Refresh
             </a>
+            <a href="{{ route('pengajuankamar.scan') }}" class="btn btn-dark">
+                <i class="fa-solid fa-qrcode me-1"></i>
+                Scan
+            </a>
         </div>
 
         <div class="card mb-4 border-0" style="background-color: rgb(227 255 230)">

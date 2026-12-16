@@ -213,18 +213,22 @@
                 Rp
                 {{ number_format($tagihan->total_bayar, 0, ',', '.') }}
             </div>
-            Piutang
-            <div class="total">
-                Rp {{ number_format($piutang, 0, ',', '.') }}
+            @if ($tagihan->status == 1)
+                Piutang
+                <div class="total">
+                    Rp {{ number_format($piutang, 0, ',', '.') }}
+                </div>
+            @endif
+        </div>
+
+        @if ($tagihan->status == 1)
+            {{-- TERBILANG --}}
+            <div class="terbilang-box">
+                Terbilang: {{ $terbilang }} Rupiah
             </div>
-        </div>
 
-        {{-- TERBILANG --}}
-        <div class="terbilang-box">
-            Terbilang: {{ $terbilang }} Rupiah
-        </div>
-
-        <div class="dashed"></div>
+            <div class="dashed"></div>
+        @endif
 
         {{-- FOOTER --}}
         <div style="margin-top:40px; display:flex; justify-content:space-between; align-items:flex-start;">
