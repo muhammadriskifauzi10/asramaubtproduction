@@ -117,7 +117,8 @@
                                             <span class="badge bg-danger">{{ $pengajuan->status_pengajuan }}</span>
                                         @elseif (
                                             $pengajuan->status_pengajuan == 'Pengajuan Kamar Disetujui' ||
-                                                $pengajuan->status_pengajuan == 'Kontrak Asrama Disetujui')
+                                                $pengajuan->status_pengajuan == 'Kontrak Asrama Disetujui' ||
+                                                $pengajuan->status_pengajuan == 'Sudah Cekin')
                                             <span class="badge bg-success">{{ $pengajuan->status_pengajuan }}</span>
                                         @else
                                             <span

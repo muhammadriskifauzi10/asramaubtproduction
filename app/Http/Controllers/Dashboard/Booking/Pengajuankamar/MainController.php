@@ -144,8 +144,6 @@ class MainController extends Controller
 
                 $pengajuanasrama = Pengajuanasrama::where('no_pengajuan', $no_pengajuan)->first();
 
-
-
                 if ($pengajuanasrama->pendaftaran_dari == "Akun Simaba") {
                     if (!Penyewa::where('nomor_pendaftaran_simaba', $pengajuanasrama->nomor_pendaftaran)->where('status_asrama', 0)->exists()) {
                         return response()->json([
@@ -190,7 +188,7 @@ class MainController extends Controller
                             'fotoktp' => $pengajuanasrama->foto_ktp,
                             'fotoselfie' => $pengajuanasrama->foto_selfi,
 
-                            'nama_bill_to' => $pengajuanasrama->nama,
+                            'nama_bill_to' => $pengajuanasrama->nama_bill_to,
                             'operator_id' => auth()->user()->id,
                         ]
                     );
@@ -237,7 +235,7 @@ class MainController extends Controller
                             'fotoktp' => $pengajuanasrama->foto_ktp,
                             'fotoselfie' => $pengajuanasrama->foto_selfi,
 
-                            'nama_bill_to' => $pengajuanasrama->nama,
+                            'nama_bill_to' => $pengajuanasrama->nama_bill_to,
                             'operator_id' => auth()->user()->id,
                         ]
                     );
@@ -306,14 +304,18 @@ class MainController extends Controller
 
                 $post = Pembayaran::create([
                     'no_invoice' => $no_invoice,
+                    'tanggal_pembayaran' => $pengajuanasrama->tanggal_pembayaran,
                     'jenis_penyewa' => 'mahasiswa',
+                    'durasi' => $pengajuanasrama->jangka_pembayaran,
                     'penyewa_id' => $data_penyewa->id,
                     'nama_lengkap' => $data_penyewa->namalengkap,
                     'no_ktp' => $data_penyewa->noktp,
                     'nama_bill_to' => $data_penyewa->nama_bill_to,
                     'kamar_id' => $kamar,
+                    'total_tagihan' => $pengajuanasrama->total_pembayaran,
                     'total_bayar' => $pengajuanasrama->total_pembayaran,
-                    'status_pembayaran' => 'pending',
+                    'status_pembayaran' => 'completed',
+                    'status_asrama' => 2,
                     'operator_id' => auth()->user()->id
                 ]);
 
@@ -333,10 +335,6 @@ class MainController extends Controller
                     Penyewa::where('id', $data_penyewa->id)->update([
                         'status_asrama' => 2,
                         'status' => 1,
-                    ]);
-
-                    Pembayaran::where('id', $post->id)->update([
-                        'status_asrama' => 2,
                     ]);
 
                     Kamar::where('id', $kamar)->increment('jumlah_penyewa');
@@ -449,31 +447,18 @@ class MainController extends Controller
             }
 
             $pembayaran = Pembayaran::where('id', $pengajuanasrama->pembayaran_id)->first();
-            $pembayarandetail = Pembayarandetail::where('no_invoice', $pembayaran->no_invoice)->where('jenissewa', 'asrama')->first();
-            $totalTagihanLainnya = Pembayarandetail::where('no_invoice', $pembayaran->no_invoice)->where('jenissewa', '<>', 'asrama')->sum('total_nominal');
-
             $tanggal_masuk = request()->input('tanggal_masuk');
-            $jumlah_bulan = (int) request()->input('jumlah_bulan');
-
-            $data_harga_asrama = $pembayarandetail->harga;
+            $jumlah_bulan = $pembayaran->durasi;
 
             // tanggal masuk
             $tgl_masuk = Carbon::createFromFormat('d/m/Y', $tanggal_masuk);
             $tgl_keluar = $tgl_masuk->copy()->addMonthsNoOverflow($jumlah_bulan);
-
-            // asrama
-            $harga_per_bulan_asrama = $data_harga_asrama;
-            $total_tagihan_asrama = $harga_per_bulan_asrama * $jumlah_bulan;
-
-            $total_tagihan = $total_tagihan_asrama + $totalTagihanLainnya;
             try {
                 DB::beginTransaction();
 
                 $pembayaran->update([
                     'tanggal_masuk' => $tgl_masuk,
                     'tanggal_keluar' => $tgl_keluar,
-                    'durasi' => $jumlah_bulan,
-                    'total_tagihan' => $total_tagihan,
                     'status_asrama' => 1
                 ]);
 

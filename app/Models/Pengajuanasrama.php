@@ -20,6 +20,7 @@ class Pengajuanasrama extends Model
         'pendaftaran_dari',
         'tanggal_lahir',
         'nim',
+        'nama_bill_to',
         'nomor_pendaftaran',
         'nama',
         'email',

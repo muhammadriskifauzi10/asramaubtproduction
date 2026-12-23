@@ -20,8 +20,24 @@ class MainController extends Controller
             $apiUsers = Mahasiswa::getAllMahasiswa()->keyBy('identifier');
             $mahasiswa = $apiUsers[auth()->user()->identifier] ?? null;
 
+            // dd($mahasiswa['bill_to_type']['name']);
             $penyewa = null;
             if ($mahasiswa) {
+                // api penyewa
+                $response = Http::get('https://siakad.ubtsu.ac.id/api/mahasiswa');
+                if (!$response->successful()) {
+                    return response()->json([
+                        'status' => 400,
+                        'message' => 'Gagal mengambil data mata mahasiswa!',
+                        'icon' => 'warning'
+                    ]);
+                }
+
+                // data penyewa
+                $datapenyewa = $response->json();
+                $data = $datapenyewa['data'] ?? [];
+                $data_penyewa = collect($data)->firstWhere('nim', auth()->user()->identifier);
+
                 // api mata prodi
                 $response = Http::get(env('SIDARA_URL') . '/api/units');
                 if (!$response->successful()) {
@@ -54,7 +70,7 @@ class MainController extends Controller
                     'email' => $mahasiswa['email'] ?? null,
                     'jenis_kelamin' => $mahasiswa['profile']['gender'] ?? null,
                     'alamat' => $mahasiswa['profile']['street'] ?? null,
-                    'nama_bill_to' => null,
+                    'nama_bill_to' => $data_penyewa['bill_to_type']['name'],
                     'agama' => $mahasiswa['profile']['religion'] ?? null,
                     'prodi' => $data_prodi['name'] ?? '', // Sesuaikan jika data prodi tersedia
                     'status_asrama' => 0,
@@ -116,6 +132,7 @@ class MainController extends Controller
                 $total_pembayaran = $pembayaran['total_pembayaran'] ?? 0;
 
                 $nomor_pendaftaran = $penyewa['nim'] ?? null;
+                $nama_bill_to = $penyewa['nama_bill_to'] ?? null;
                 $angkatan = $penyewa['angkatan'] ?? null;
                 $nama = $penyewa['namalengkap'] ?? null;
                 $no_ktp = $penyewa['noktp'] ?? null;
@@ -171,6 +188,7 @@ class MainController extends Controller
 
                     // Data mahasiswa
                     'nim' => $nomor_pendaftaran,
+                    'nama_bill_to' => $nama_bill_to,
                     'nama' => $nama,
                     'email' => $email,
                     'no_ktp' => $no_ktp,

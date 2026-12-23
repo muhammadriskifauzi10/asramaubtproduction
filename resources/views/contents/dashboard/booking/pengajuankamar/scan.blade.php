@@ -140,28 +140,12 @@
                 <div class="modal-body">
                     <div class="row">
                         {{-- Tanggal Masuk --}}
-                        <div class="col-xl-6 mb-3">
+                        <div class="col-xl-12 mb-3">
                             <label for="tanggal_masuk" class="form-label fw-bold">
                                 Tanggal Masuk <sup class="text-danger">*</sup>
                             </label>
 
                             <input type="text" name="tanggal_masuk" class="form-control tanggal_flat" id="tanggal_masuk">
-                        </div>
-
-                        {{-- Jumlah Bulan --}}
-                        <div class="col-xl-6 mb-3">
-                            <label for="jumlah_bulan" class="form-label fw-bold">
-                                Jumlah Bulan <sup class="text-danger">*</sup>
-                            </label>
-
-                            <div class="input-group">
-                                <input type="number" name="jumlah_bulan" id="jumlah_bulan" class="form-control fw-bold"
-                                    value="1" min="1">
-
-                                <span class="input-group-text bg-success text-light">
-                                    Bulan
-                                </span>
-                            </div>
                         </div>
                     </div>
 
@@ -310,7 +294,6 @@
             event.preventDefault();
 
             let tanggalMasuk = $('#tanggal_masuk').val();
-            let jumlahBulan = parseInt($('#jumlah_bulan').val());
 
             if (tanggalMasuk == '') {
                 Swal.fire({
@@ -323,19 +306,7 @@
                 return;
             }
 
-            if (isNaN(jumlahBulan) || jumlahBulan < 1) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Perhatian',
-                    text: 'Jumlah bulan minimal 1!'
-                });
-
-                $('#jumlah_bulan').focus();
-                return;
-            }
-
             let form = $('#formpengajuankamar');
-
             $.ajax({
                 url: "{{ route('pengajuankamar.scan.post') }}",
                 type: "POST",
